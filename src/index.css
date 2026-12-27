@@ -1,0 +1,297 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-exam: "Source Serif 4", "Noto Sans Devanagari", Georgia, serif;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #eef3fb;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  button,
+  select,
+  input,
+  textarea {
+    font-family: inherit;
+  }
+}
+
+/* Soft luminous iOS Liquid Glass mesh background */
+.liquid-mesh-bg {
+  background-color: #ebf2fc;
+  background-image:
+    radial-gradient(at 10% 8%, rgba(147, 197, 253, 0.78) 0px, transparent 52%),
+    radial-gradient(at 88% 6%, rgba(196, 181, 253, 0.7) 0px, transparent 48%),
+    radial-gradient(at 82% 78%, rgba(153, 246, 228, 0.62) 0px, transparent 50%),
+    radial-gradient(at 14% 86%, rgba(254, 215, 226, 0.56) 0px, transparent 50%),
+    radial-gradient(at 50% 48%, rgba(245, 249, 255, 0.88) 0px, transparent 62%);
+}
+
+/* Gentle animated drift blobs behind glass */
+@keyframes meshDriftA {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(32px, 24px, 0) scale(1.08);
+  }
+}
+
+@keyframes meshDriftB {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-28px, -20px, 0) scale(1.06);
+  }
+}
+
+.mesh-orb-a {
+  animation: meshDriftA 16s ease-in-out infinite;
+}
+
+.mesh-orb-b {
+  animation: meshDriftB 20s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mesh-orb-a,
+  .mesh-orb-b,
+  .cta-sheen {
+    animation: none !important;
+  }
+}
+
+/* Liquid Glass surface tokens */
+.glass-card {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.74) 0%,
+    rgba(255, 255, 255, 0.46) 100%
+  );
+  backdrop-filter: blur(30px) saturate(185%);
+  -webkit-backdrop-filter: blur(30px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  box-shadow:
+    0 12px 40px -10px rgba(30, 58, 138, 0.11),
+    0 2px 10px -2px rgba(15, 23, 42, 0.045),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.glass-bar {
+  background: linear-gradient(
+    170deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(241, 246, 255, 0.62) 100%
+  );
+  backdrop-filter: blur(34px) saturate(210%);
+  -webkit-backdrop-filter: blur(34px) saturate(210%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 16px 42px -12px rgba(30, 58, 138, 0.22),
+    0 4px 12px rgba(15, 23, 42, 0.07),
+    0 0 0 1px rgba(255, 255, 255, 0.45),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(148, 163, 184, 0.18);
+}
+
+.glass-liquid-dock {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.66) 0%,
+    rgba(240, 247, 255, 0.46) 50%,
+    rgba(255, 255, 255, 0.62) 100%
+  );
+  backdrop-filter: blur(36px) saturate(220%);
+  -webkit-backdrop-filter: blur(36px) saturate(220%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 18px 46px -14px rgba(30, 58, 138, 0.24),
+    0 4px 14px -2px rgba(15, 23, 42, 0.08),
+    0 0 0 1px rgba(255, 255, 255, 0.35),
+    inset 0 1.5px 0.5px rgba(255, 255, 255, 0.98),
+    inset 0 -1.5px 1px rgba(147, 197, 253, 0.22);
+}
+
+.glass-liquid-pill {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(239, 246, 255, 0.92) 100%
+  );
+  box-shadow:
+    0 6px 18px -4px rgba(37, 99, 235, 0.24),
+    0 2px 5px rgba(15, 23, 42, 0.08),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(59, 130, 246, 0.14);
+  transition: transform 340ms cubic-bezier(0.32, 1.48, 0.58, 1);
+}
+
+.glass-input {
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.04),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.6);
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-input:focus {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(37, 99, 235, 0.55);
+  box-shadow:
+    0 0 0 4px rgba(37, 99, 235, 0.13),
+    inset 0 1px 1px rgba(255, 255, 255, 0.85);
+  outline: none;
+}
+
+.glass-track {
+  background: rgba(15, 23, 42, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 4px rgba(15, 23, 42, 0.08),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.glass-thumb {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f6ff 100%);
+  box-shadow:
+    0 4px 14px -3px rgba(30, 58, 138, 0.18),
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1);
+  transition: transform 340ms cubic-bezier(0.32, 1.48, 0.58, 1);
+}
+
+/* Luminous primary CTA button */
+.glass-cta {
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 52%, #4338ca 100%);
+  box-shadow:
+    0 14px 32px -8px rgba(37, 99, 235, 0.48),
+    0 4px 12px -2px rgba(30, 64, 175, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-cta:hover:not(:disabled) {
+  filter: brightness(1.05);
+  box-shadow:
+    0 18px 38px -8px rgba(37, 99, 235, 0.56),
+    0 6px 14px -2px rgba(30, 64, 175, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.glass-cta:active:not(:disabled) {
+  transform: scale(0.982);
+}
+
+@keyframes sheenMove {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+.cta-sheen {
+  animation: sheenMove 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes sheetEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.sheet-enter {
+  animation: sheetEnter 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Crisp printable exam sheet */
+.exam-paper {
+  font-family: var(--font-exam);
+  background: #ffffff;
+  box-shadow:
+    0 22px 54px -18px rgba(15, 23, 42, 0.16),
+    0 4px 14px -4px rgba(15, 23, 42, 0.06),
+    0 0 0 1px rgba(15, 23, 42, 0.05);
+}
+
+/* Hide scrollbars cleanly for horizontal chip rail */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Safe area padding helpers for WebView / iOS */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* Print Styles — output ONLY the crisp CBSE exam paper */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 15mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-full {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .exam-paper {
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

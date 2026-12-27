@@ -1,0 +1,6 @@
+{
+  "name": "Pariksha Studio",
+  "description": "CBSE and NCERT AI Question Paper Generator for Class 9 to Class 12 with an iOS-inspired Liquid Glass interface, bilingual English and Hindi support, answer keys, and printable PDF exam sheets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
