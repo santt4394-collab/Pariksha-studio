@@ -35,7 +35,7 @@ export function LiquidSegmentedToggle<T extends string | number>({
       }`}
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
-      {/* Spring-sliding frosted white thumb */}
+      {/* Spring-sliding frosted glass thumb */}
       <div
         aria-hidden="true"
         className="glass-thumb pointer-events-none absolute top-1 bottom-1 left-1 rounded-full"
@@ -54,10 +54,12 @@ export function LiquidSegmentedToggle<T extends string | number>({
             role="radio"
             aria-checked={isActive}
             onClick={() => onChange(option.value)}
-            className={`relative z-10 flex items-center justify-center rounded-full font-semibold whitespace-nowrap shrink-0 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/50 active:scale-[0.97] ${
+            className={`aqua-tap relative z-10 flex items-center justify-center rounded-full font-semibold whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 ${
               size === 'sm' ? 'min-h-[38px] px-2.5 text-[13px]' : 'min-h-[44px] px-3 text-[13.5px]'
             } ${
-              isActive ? 'text-blue-700' : 'text-slate-600 hover:text-slate-900'
+              isActive
+                ? 'text-blue-700 dark:text-white'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
             }`}
           >
             {option.label}

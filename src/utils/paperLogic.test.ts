@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   ALL_BOOKS_ID,
   QUIZ_COUNT_OPTIONS,
+  buildCustomBlueprint,
+  computeWeakChapters,
   formatPaperAsPlainText,
   getBlueprint,
   getBookChapterList,
@@ -10,8 +12,12 @@ import {
   getBooksForSelection,
   getChaptersForSelection,
   getDefaultBookForSelection,
+  getEffectiveBlueprint,
   getSubjectCode,
   getSubjectsForClass,
+  hasBoardSpecificSyllabus,
+  parseTimeAllowedToMinutes,
+  recalculatePaperTotals,
   summarizeSelectedChapters,
   toggleChapterSelection,
   validatePaperConfig,
@@ -256,4 +262,190 @@ test('INDIAN_BOARDS includes major national & state boards including UP Board wi
 
   assert.deepEqual(QUIZ_COUNT_OPTIONS, [5, 10, 15, 20]);
 });
+
+test('board-wise syllabi return distinct books/chapters for major boards and fall back cleanly', () => {
+  assert.equal(hasBoardSpecificSyllabus('cisce', '10', 'Science'), true);
+  assert.equal(hasBoardSpecificSyllabus('upmsp', '9', 'Science'), true);
+  assert.equal(hasBoardSpecificSyllabus('upmsp', '10', 'Hindi'), true);
+  assert.equal(hasBoardSpecificSyllabus('msbshse', '10', 'Science'), true);
+  assert.equal(hasBoardSpecificSyllabus('bseb', '10', 'Science'), true);
+  assert.equal(hasBoardSpecificSyllabus('cbse', '9', 'Science'), false);
+
+  const icseSci10 = getBooksForSelection('10', 'Science', 'cisce');
+  const cbseSci10 = getBooksForSelection('10', 'Science', 'cbse');
+  assert.ok(icseSci10.length > 0);
+  assert.notEqual(icseSci10[0]?.label, cbseSci10[0]?.label);
+
+  const upChapters9 = getBookChapterList('9', 'Science', undefined, 'upmsp');
+  const mhChapters = getBookChapterList('10', 'Science', undefined, 'msbshse');
+  assert.ok(upChapters9.length > 0);
+  assert.ok(mhChapters.length > 0);
+  assert.notDeepEqual(upChapters9, mhChapters);
+
+  // Unmapped combination falls back cleanly to CBSE/NCERT chapters
+  const fallbackChapters = getBookChapterList('12', 'Accountancy', undefined, 'bseb');
+  const cbseFallback = getBookChapterList('12', 'Accountancy', undefined, 'cbse');
+  assert.deepEqual(fallbackChapters, cbseFallback);
+});
+
+test('buildCustomBlueprint, getEffectiveBlueprint, and validatePaperConfig handle custom marks (35, 50, 100)', () => {
+  const custom50 = {
+    enabled: true,
+    timeAllowedMinutes: 90,
+    sections: [
+      { code: 'A' as const, enabled: true, count: 10, marksPerQuestion: 1 },
+      { code: 'B' as const, enabled: true, count: 5, marksPerQuestion: 2 },
+      { code: 'C' as const, enabled: true, count: 5, marksPerQuestion: 4 },
+      { code: 'D' as const, enabled: true, count: 2, marksPerQuestion: 5 },
+    ],
+  };
+  const bp = buildCustomBlueprint(custom50);
+  assert.equal(bp.totalMarks, 50);
+  assert.equal(bp.totalQuestions, 22);
+  assert.equal(bp.timeAllowedMinutes, 90);
+  assert.equal(bp.timeAllowed, '1 Hr 30 Min');
+
+  const effective = getEffectiveBlueprint(40, custom50);
+  assert.equal(effective.totalMarks, 50);
+
+  assert.equal(
+    validatePaperConfig({
+      boardId: 'cbse',
+      classLevel: '10',
+      subject: 'Science',
+      language: 'Bilingual',
+      difficulty: 'Medium',
+      totalMarks: 50,
+      customBlueprint: custom50,
+    }).valid,
+    true
+  );
+
+  // Invalid custom blueprint with no enabled sections
+  assert.equal(
+    validatePaperConfig({
+      boardId: 'cbse',
+      classLevel: '10',
+      subject: 'Science',
+      language: 'English',
+      difficulty: 'Medium',
+      totalMarks: 50,
+      customBlueprint: {
+        enabled: true,
+        timeAllowedMinutes: 60,
+        sections: [{ code: 'A', enabled: false, count: 5, marksPerQuestion: 1 }],
+      },
+    }).valid,
+    false
+  );
+});
+
+test('recalculatePaperTotals accurately updates maxMarks and section marksSummary', () => {
+  const modified = {
+    ...SAMPLE_QUESTION_PAPER,
+    sections: SAMPLE_QUESTION_PAPER.sections.map((sec, idx) =>
+      idx === 0
+        ? {
+            ...sec,
+            questions: sec.questions.map((q, qi) => (qi === 0 ? { ...q, marks: 3 } : q)),
+          }
+        : sec
+    ),
+  };
+  const expectedSum = modified.sections.reduce(
+    (sum, s) => sum + s.questions.reduce((qs, q) => qs + q.marks, 0),
+    0
+  );
+  const recalculated = recalculatePaperTotals(modified);
+  assert.equal(recalculated.maxMarks, expectedSum);
+  assert.equal(recalculated.maxMarks, SAMPLE_QUESTION_PAPER.maxMarks + 2);
+});
+
+test('formatPaperAsPlainText renders custom schoolHeader and bilingual Hindi lines', () => {
+  const bilingualPaper = {
+    ...SAMPLE_QUESTION_PAPER,
+    language: 'Bilingual' as const,
+    schoolHeader: {
+      schoolName: 'Sunrise Public School',
+      examTitle: 'Mid-Term Examination 2026',
+      examDate: '2026-09-15',
+      includeRollNo: true,
+      includeName: true,
+      includeSetCode: true,
+      setCode: 'B',
+    },
+    sections: [
+      {
+        ...SAMPLE_QUESTION_PAPER.sections[0],
+        questions: [
+          {
+            ...SAMPLE_QUESTION_PAPER.sections[0].questions[0],
+            questionHi: 'एक अवतल दर्पण की फोकस दूरी क्या है?',
+            optionsHi: ['(अ) धनात्मक', '(ब) ऋणात्मक', '(स) शून्य', '(द) अनंत'],
+            answerHi: '(ब) ऋणात्मक',
+          },
+        ],
+      },
+    ],
+  };
+
+  const out = formatPaperAsPlainText(bilingualPaper, true);
+  assert.ok(out.includes('SUNRISE PUBLIC SCHOOL'));
+  assert.ok(out.includes('Mid-Term Examination 2026'));
+  assert.ok(out.includes('Date: 2026-09-15'));
+  assert.ok(out.includes('Set: B'));
+  assert.ok(out.includes('Roll No.:'));
+  assert.ok(out.includes('Name:'));
+  assert.ok(out.includes('[हिं] एक अवतल दर्पण की फोकस दूरी क्या है?'));
+  assert.ok(out.includes('उत्तर: (ब) ऋणात्मक'));
+});
+
+test('computeWeakChapters ranks lowest accuracy first and parseTimeAllowedToMinutes handles formats', () => {
+  const ranked = computeWeakChapters([
+    {
+      key: 'a',
+      boardId: 'cbse',
+      classLevel: '10',
+      subject: 'Science',
+      chapter: 'Electricity',
+      attempted: 10,
+      correct: 8,
+      lastAttemptAt: '2026-01-01',
+    },
+    {
+      key: 'b',
+      boardId: 'cbse',
+      classLevel: '10',
+      subject: 'Science',
+      chapter: 'Light',
+      attempted: 10,
+      correct: 3,
+      lastAttemptAt: '2026-01-02',
+    },
+    {
+      key: 'c',
+      boardId: 'cbse',
+      classLevel: '10',
+      subject: 'Science',
+      chapter: 'Carbon Compounds',
+      attempted: 5,
+      correct: 3,
+      lastAttemptAt: '2026-01-03',
+    },
+  ]);
+
+  assert.equal(ranked[0].chapter, 'Light');
+  assert.equal(ranked[0].accuracy, 30);
+  assert.equal(ranked[1].chapter, 'Carbon Compounds');
+  assert.equal(ranked[1].accuracy, 60);
+  assert.equal(ranked[2].chapter, 'Electricity');
+  assert.equal(ranked[2].accuracy, 80);
+
+  assert.equal(parseTimeAllowedToMinutes('3 Hrs'), 180);
+  assert.equal(parseTimeAllowedToMinutes('1 Hr 30 Min'), 90);
+  assert.equal(parseTimeAllowedToMinutes('45 Min'), 45);
+  assert.equal(parseTimeAllowedToMinutes('1 घंटा 30 मिनट'), 90);
+  assert.equal(parseTimeAllowedToMinutes(undefined), 45);
+});
+
 

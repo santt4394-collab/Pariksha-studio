@@ -42,8 +42,10 @@ export function PillNavBar({ activeTab, onChange, variant }: PillNavBarProps) {
               type="button"
               aria-current={isActive ? 'page' : undefined}
               onClick={() => onChange(id)}
-              className={`relative z-10 inline-flex min-h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/50 ${
-                isActive ? 'text-blue-700' : 'text-slate-600 hover:text-slate-950'
+              className={`aqua-tap relative z-10 inline-flex min-h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 ${
+                isActive
+                  ? 'text-blue-700 dark:text-sky-200'
+                  : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -55,11 +57,12 @@ export function PillNavBar({ activeTab, onChange, variant }: PillNavBarProps) {
     );
   }
 
+  /* Mobile floating capsule lifted cleanly above the bottom screen edge */
   return (
-    <div className="no-print pb-safe pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pt-2 lg:hidden">
+    <div className="no-print pb-safe pointer-events-none fixed inset-x-0 bottom-3.5 z-40 flex justify-center px-3 lg:hidden">
       <nav
         aria-label="Primary navigation"
-        className="glass-liquid-dock pointer-events-auto relative grid w-full max-w-[372px] grid-cols-4 rounded-full p-1.5"
+        className="glass-liquid-dock pointer-events-auto relative grid w-full max-w-[376px] grid-cols-4 rounded-full p-1.5"
       >
         <div
           aria-hidden="true"
@@ -77,11 +80,13 @@ export function PillNavBar({ activeTab, onChange, variant }: PillNavBarProps) {
               type="button"
               aria-current={isActive ? 'page' : undefined}
               onClick={() => onChange(id)}
-              className={`relative z-10 inline-flex min-h-[46px] flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-full px-1 text-[10.5px] font-semibold transition-colors duration-200 active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/50 ${
-                isActive ? 'text-blue-700' : 'text-slate-700 hover:text-slate-950'
+              className={`aqua-tap relative z-10 inline-flex min-h-[48px] flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-full px-1 text-[10.5px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 ${
+                isActive
+                  ? 'text-blue-700 dark:text-sky-200'
+                  : 'text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
               }`}
             >
-              <Icon className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
+              <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
               <span>{label}</span>
             </button>
           );

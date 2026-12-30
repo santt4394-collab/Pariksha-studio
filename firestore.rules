@@ -1,0 +1,332 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net — default deny everything not explicitly permitted
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function hasUserProfile(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isValidClassLevel(value) {
+      return value is string && value in ['9', '10', '11', '12'];
+    }
+
+    function isValidLanguage(value) {
+      return value is string && value in ['English', 'Hindi'];
+    }
+
+    function isValidDifficulty(value) {
+      return value is string && value in ['Easy', 'Medium', 'Hard'];
+    }
+
+    function isValidBoardId(value) {
+      return value is string && value.size() >= 1 && value.size() <= 40 && value.matches('^[a-z0-9\\-]+$');
+    }
+
+    // --- Validation Blueprints (synced with firebase-blueprint.json) ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'displayName',
+          'preferredBoardId',
+          'preferredClassLevel',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'displayName',
+          'email',
+          'preferredBoardId',
+          'preferredClassLevel',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && isValidBoardId(data.preferredBoardId)
+        && isValidClassLevel(data.preferredClassLevel)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedPaper(data, userId, paperId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'paperTitle',
+          'boardId',
+          'boardName',
+          'boardSubtitle',
+          'subjectCode',
+          'classLevel',
+          'subject',
+          'chapter',
+          'customTopic',
+          'language',
+          'difficulty',
+          'timeAllowed',
+          'maxMarks',
+          'generalInstructions',
+          'sections',
+          'isSample',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'paperTitle',
+          'boardId',
+          'boardName',
+          'boardSubtitle',
+          'subjectCode',
+          'classLevel',
+          'subject',
+          'book',
+          'bookLabel',
+          'chapter',
+          'customTopic',
+          'language',
+          'difficulty',
+          'timeAllowed',
+          'maxMarks',
+          'generalInstructions',
+          'sections',
+          'isSample',
+          'createdAt'
+        ])
+        && data.id is string
+        && data.id == paperId
+        && isValidId(data.id)
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.paperTitle is string
+        && data.paperTitle.size() >= 1
+        && data.paperTitle.size() <= 200
+        && isValidBoardId(data.boardId)
+        && data.boardName is string
+        && data.boardName.size() >= 1
+        && data.boardName.size() <= 80
+        && data.boardSubtitle is string
+        && data.boardSubtitle.size() >= 1
+        && data.boardSubtitle.size() <= 200
+        && data.subjectCode is string
+        && data.subjectCode.size() >= 1
+        && data.subjectCode.size() <= 20
+        && isValidClassLevel(data.classLevel)
+        && data.subject is string
+        && data.subject.size() >= 1
+        && data.subject.size() <= 40
+        && (!('book' in data) || (data.book is string && data.book.size() <= 80))
+        && (!('bookLabel' in data) || (data.bookLabel is string && data.bookLabel.size() <= 160))
+        && data.chapter is string
+        && data.chapter.size() >= 1
+        && data.chapter.size() <= 200
+        && data.customTopic is string
+        && data.customTopic.size() <= 160
+        && isValidLanguage(data.language)
+        && isValidDifficulty(data.difficulty)
+        && data.timeAllowed is string
+        && data.timeAllowed.size() >= 1
+        && data.timeAllowed.size() <= 40
+        && data.maxMarks is int
+        && data.maxMarks in [20, 40, 80]
+        && data.generalInstructions is list
+        && data.generalInstructions.size() <= 10
+        && (data.generalInstructions.size() == 0 || data.generalInstructions[0] is string)
+        && data.sections is list
+        && data.sections.size() <= 6
+        && (data.sections.size() == 0 || data.sections[0] is map)
+        && data.isSample is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidQuizAttempt(data, userId, attemptId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'quizTitle',
+          'boardId',
+          'boardName',
+          'classLevel',
+          'subject',
+          'score',
+          'totalQuestions',
+          'percentage',
+          'difficulty',
+          'language',
+          'isSample',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'quizTitle',
+          'boardId',
+          'boardName',
+          'classLevel',
+          'subject',
+          'score',
+          'totalQuestions',
+          'percentage',
+          'difficulty',
+          'language',
+          'isSample',
+          'createdAt'
+        ])
+        && data.id is string
+        && data.id == attemptId
+        && isValidId(data.id)
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.quizTitle is string
+        && data.quizTitle.size() >= 1
+        && data.quizTitle.size() <= 200
+        && isValidBoardId(data.boardId)
+        && data.boardName is string
+        && data.boardName.size() >= 1
+        && data.boardName.size() <= 80
+        && isValidClassLevel(data.classLevel)
+        && data.subject is string
+        && data.subject.size() >= 1
+        && data.subject.size() <= 40
+        && data.score is int
+        && data.score >= 0
+        && data.score <= 100
+        && data.totalQuestions is int
+        && data.totalQuestions >= 1
+        && data.totalQuestions <= 100
+        && data.score <= data.totalQuestions
+        && data.percentage is int
+        && data.percentage >= 0
+        && data.percentage <= 100
+        && isValidDifficulty(data.difficulty)
+        && isValidLanguage(data.language)
+        && data.isSample is bool
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection: Private User Profiles (contains PII email) ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'email',
+          'preferredBoardId',
+          'preferredClassLevel',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Subcollection: Saved Question Papers ---
+      match /papers/{paperId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(paperId)
+          && existing().ownerId == request.auth.uid
+          && hasUserProfile(userId);
+
+        allow list: if isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(paperId)
+          && isValidSavedPaper(incoming(), userId, paperId)
+          && incoming().createdAt == request.time
+          && hasUserProfile(userId);
+
+        // Saved papers are immutable once stored; delete & regenerate to replace
+        allow update: if false;
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(paperId)
+          && existing().ownerId == request.auth.uid
+          && hasUserProfile(userId);
+      }
+
+      // --- Subcollection: Completed Quiz Attempts ---
+      match /quizAttempts/{attemptId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(attemptId)
+          && existing().ownerId == request.auth.uid
+          && hasUserProfile(userId);
+
+        allow list: if isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(attemptId)
+          && isValidQuizAttempt(incoming(), userId, attemptId)
+          && incoming().createdAt == request.time
+          && hasUserProfile(userId);
+
+        // Recorded quiz scores are strictly immutable after submission
+        allow update: if false;
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(attemptId)
+          && existing().ownerId == request.auth.uid
+          && hasUserProfile(userId);
+      }
+    }
+  }
+}

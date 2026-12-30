@@ -1,12 +1,16 @@
 export type ClassLevel = '9' | '10' | '11' | '12';
 
-export type PaperLanguage = 'English' | 'Hindi';
+export type PaperLanguage = 'English' | 'Hindi' | 'Bilingual';
 
 export type DifficultyLevel = 'Easy' | 'Medium' | 'Hard';
 
-export type TotalMarksOption = 20 | 40 | 80;
+export type TotalMarksOption = number;
+
+export type PresetTotalMarks = 20 | 40 | 80;
 
 export type QuizCountOption = 5 | 10 | 15 | 20;
+
+export type PdfExportMode = 'student' | 'answer-key' | 'combined';
 
 export type AppTab = 'paper' | 'quiz' | 'pdf' | 'assistant';
 
@@ -45,6 +49,29 @@ export interface BookOption {
   pdfPortalUrl?: string;
 }
 
+export interface CustomSectionSpec {
+  code: 'A' | 'B' | 'C' | 'D';
+  enabled: boolean;
+  count: number;
+  marksPerQuestion: number;
+}
+
+export interface CustomBlueprintConfig {
+  enabled: boolean;
+  timeAllowedMinutes: number;
+  sections: CustomSectionSpec[];
+}
+
+export interface SchoolHeaderConfig {
+  schoolName: string;
+  examTitle: string;
+  examDate: string;
+  includeRollNo: boolean;
+  includeName: boolean;
+  includeSetCode: boolean;
+  setCode?: string;
+}
+
 export interface PaperConfig {
   boardId: string;
   classLevel: ClassLevel;
@@ -56,6 +83,8 @@ export interface PaperConfig {
   language: PaperLanguage;
   difficulty: DifficultyLevel;
   totalMarks: TotalMarksOption;
+  customBlueprint?: CustomBlueprintConfig;
+  schoolHeader?: SchoolHeaderConfig;
 }
 
 export interface QuizQuestion {
@@ -83,11 +112,51 @@ export interface QuizSet {
   isSample?: boolean;
 }
 
+export interface LocalQuizAttempt {
+  id: string;
+  quizId: string;
+  quizTitle: string;
+  boardId: string;
+  boardName: string;
+  classLevel: ClassLevel;
+  subject: SubjectName;
+  difficulty: DifficultyLevel;
+  score: number;
+  totalQuestions: number;
+  percentage: number;
+  timeSpentSeconds?: number;
+  completedAt: string;
+}
+
+export interface ChapterMasteryStat {
+  key: string;
+  boardId: string;
+  classLevel: ClassLevel;
+  subject: SubjectName;
+  chapter: string;
+  attempted: number;
+  correct: number;
+  lastAttemptAt: string;
+}
+
+export type AssistantMode = 'general' | 'pyq' | 'syllabus' | 'explain' | 'plan';
+
+export interface AssistantSource {
+  title: string;
+  url: string;
+  domain?: string;
+}
+
 export interface AssistantMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;
   createdAt: string;
+  sources?: AssistantSource[];
+  searchQueries?: string[];
+  mode?: AssistantMode;
+  elapsedMs?: number;
+  webSearchFallback?: boolean;
 }
 
 export interface ChapterNotes {
@@ -101,6 +170,7 @@ export interface ChapterNotes {
     hint: string;
   }>;
   examTip: string;
+  savedAt?: string;
 }
 
 export interface BlueprintSection {
@@ -118,6 +188,7 @@ export interface PaperBlueprint {
   totalMarks: TotalMarksOption;
   timeAllowed: string;
   timeAllowedHindi: string;
+  timeAllowedMinutes: number;
   totalQuestions: number;
   sections: BlueprintSection[];
 }
@@ -125,21 +196,29 @@ export interface PaperBlueprint {
 export interface SubQuestion {
   label: string;
   text: string;
+  textHi?: string;
   marks: number;
   answer: string;
+  answerHi?: string;
 }
 
 export interface QuestionItem {
   number: number;
   marks: number;
   question: string;
+  questionHi?: string;
   options?: string[];
+  optionsHi?: string[];
   correctOption?: string;
   passage?: string;
+  passageHi?: string;
   subQuestions?: SubQuestion[];
   answer: string;
+  answerHi?: string;
   markingPoints?: string[];
   internalChoice?: string;
+  internalChoiceHi?: string;
+  chapter?: string;
 }
 
 export interface PaperSection {
@@ -169,6 +248,7 @@ export interface QuestionPaper {
   difficulty: DifficultyLevel;
   timeAllowed: string;
   maxMarks: TotalMarksOption;
+  schoolHeader?: SchoolHeaderConfig;
   generalInstructions: string[];
   sections: PaperSection[];
   createdAt: string;
